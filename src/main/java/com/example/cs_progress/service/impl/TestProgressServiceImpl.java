@@ -142,7 +142,7 @@ public class TestProgressServiceImpl extends BaseService implements TestProgress
         Double currentBest = testsResult.getBestScore() != null ? testsResult.getBestScore() : 0.0;
         Double bestScore = Math.max(currentBest, calculateBestScore(testsResult));
         testsResult.setBestScore(bestScore);
-        saveBestScoreToTopicProgress(
+        TopicProgress topicProgress = saveBestScoreToTopicProgress(
                 rq.getUserId(),
                 rq.getTestItemResolvedRq().getCourseId(),
                 rq.getTestItemResolvedRq().getTopicId(),
@@ -152,6 +152,7 @@ public class TestProgressServiceImpl extends BaseService implements TestProgress
         cacheEvictionService.evictTopicProgress(rq.getUserId(), rq.getTestItemResolvedRq().getCourseId());
 
         TestResultRs rs = testProgressMapper.toTestResultRs(testProgress);
+        rs.setTaskCompletionPercentage(topicProgress.getTaskCompletionPercentage());
 
         log.info("Test finished: testId={}, score={}", rs.getTestId(), rs.getScore());
         return rs;
@@ -266,10 +267,10 @@ public class TestProgressServiceImpl extends BaseService implements TestProgress
                 .count();
     }
 
-    private void saveBestScoreToTopicProgress(@NonNull final String userId,
-                                              @NonNull final String courseId,
-                                              @NonNull final String topicId,
-                                              @NonNull final Double bestScore) {
+    private TopicProgress saveBestScoreToTopicProgress(@NonNull final String userId,
+                                                        @NonNull final String courseId,
+                                                        @NonNull final String topicId,
+                                                        @NonNull final Double bestScore) {
         log.info(
                 "Saving best score to TopicProgress for userId={}, courseId={}, topicId={}, bestScore={}",
                 userId, courseId, topicId, bestScore
@@ -280,5 +281,6 @@ public class TestProgressServiceImpl extends BaseService implements TestProgress
         topicProgress.updateStatus();
         topicProgressRepository.save(topicProgress);
         courseCompletionService.checkAndMarkCourseCompleted(userId, courseId);
+        return topicProgress;
     }
 }
